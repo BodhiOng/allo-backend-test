@@ -2,6 +2,8 @@ package com.allobank.backend.group;
 
 import com.allobank.backend.expense.CreateExpenseRequest;
 import com.allobank.backend.expense.Expense;
+import com.allobank.backend.payment.CreatePaymentRequest;
+import com.allobank.backend.payment.Payment;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -35,5 +37,14 @@ public class BillGroupController {
             @Valid @RequestBody CreateExpenseRequest request
     ) {
         return service.addExpense(groupId, request);
+    }
+
+    @PostMapping("/{groupId}/payments")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Payment addPayment(
+            @PathVariable UUID groupId,
+            @Valid @RequestBody CreatePaymentRequest request
+    ) {
+        return service.addPayment(groupId, request);
     }
 }

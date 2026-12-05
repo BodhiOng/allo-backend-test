@@ -1,6 +1,7 @@
 package com.allobank.backend.group;
 
 import com.allobank.backend.expense.Expense;
+import com.allobank.backend.payment.Payment;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -11,6 +12,7 @@ public class BillGroup {
     private final String name;
     private final List<String> participants;
     private final List<Expense> expenses = new ArrayList<>();
+    private final List<Payment> payments = new ArrayList<>();
 
     public BillGroup(UUID id, String name, List<String> participants) {
         this.id = id;
@@ -36,5 +38,13 @@ public class BillGroup {
 
     public void addExpense(Expense expense) {
         expenses.add(expense);
+    }
+
+    public List<Payment> getPayments() {
+        return List.copyOf(payments);
+    }
+
+    public void addPayment(Payment payment) {
+        payments.add(payment);
     }
 }

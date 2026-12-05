@@ -1,6 +1,7 @@
 package com.allobank.backend.settlement;
 
 import com.allobank.backend.expense.Expense;
+import com.allobank.backend.expense.SplitStrategy;
 import com.allobank.backend.group.BillGroup;
 import com.allobank.backend.group.BillGroupService;
 import org.springframework.stereotype.Service;
@@ -13,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.HashMap;
 
 @Service
 public class SettlementService {
@@ -43,6 +45,8 @@ public class SettlementService {
                 group.getName(),
                 balances,
                 transactions,
+                categoryTotals(group),
+                group.getPayments(),
                 serviceChargeCalculator.percentage(),
                 serviceChargeCalculator.amount(totalExpenses)
         );
@@ -54,7 +58,7 @@ public class SettlementService {
 
         for (Expense expense : group.getExpenses()) {
             balances.computeIfPresent(expense.payer(), (participant, balance) -> balance.add(expense.amount()));
-            List<BigDecimal> shares = splitIntoCents(expense.amount(), expense.beneficiaries().size());
+            List<BigDecimal> shares = splitAmounts(expense);
             for (int index = 0; index < expense.beneficiaries().size(); index++) {
                 String beneficiary = expense.beneficiaries().get(index);
                 BigDecimal share = shares.get(index);
@@ -62,8 +66,46 @@ public class SettlementService {
             }
         }
 
+        group.getPayments().forEach(payment -> {
+            balances.computeIfPresent(payment.from(), (participant, balance) -> balance.add(payment.amount()));
+            balances.computeIfPresent(payment.to(), (participant, balance) -> balance.subtract(payment.amount()));
+        });
+
         balances.replaceAll((participant, balance) -> balance.setScale(MONEY_SCALE, RoundingMode.HALF_UP));
         return balances;
+    }
+
+    private List<BigDecimal> splitAmounts(Expense expense) {
+        if (expense.splitStrategy() == SplitStrategy.EXACT_AMOUNT) {
+            return expense.beneficiaries().stream()
+                    .map(beneficiary -> expense.splitValues().get(beneficiary).setScale(MONEY_SCALE, RoundingMode.HALF_UP))
+                    .toList();
+        }
+        if (expense.splitStrategy() == SplitStrategy.PERCENTAGE) {
+            List<BigDecimal> shares = new ArrayList<>();
+            BigDecimal assigned = BigDecimal.ZERO.setScale(MONEY_SCALE);
+            for (int index = 0; index < expense.beneficiaries().size(); index++) {
+                String beneficiary = expense.beneficiaries().get(index);
+                BigDecimal share = index == expense.beneficiaries().size() - 1
+                        ? expense.amount().setScale(MONEY_SCALE, RoundingMode.HALF_UP).subtract(assigned)
+                        : expense.amount().multiply(expense.splitValues().get(beneficiary))
+                        .divide(BigDecimal.valueOf(100), MONEY_SCALE, RoundingMode.DOWN);
+                shares.add(share.setScale(MONEY_SCALE, RoundingMode.HALF_UP));
+                assigned = assigned.add(share);
+            }
+            return shares;
+        }
+        return splitIntoCents(expense.amount(), expense.beneficiaries().size());
+    }
+
+    private Map<String, BigDecimal> categoryTotals(BillGroup group) {
+        Map<String, BigDecimal> totals = new LinkedHashMap<>();
+        group.getExpenses().forEach(expense -> totals.merge(
+                expense.category(),
+                expense.amount().setScale(MONEY_SCALE, RoundingMode.HALF_UP),
+                BigDecimal::add
+        ));
+        return totals;
     }
 
     private List<BigDecimal> splitIntoCents(BigDecimal amount, int people) {

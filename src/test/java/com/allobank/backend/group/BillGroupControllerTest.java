@@ -14,73 +14,73 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 class BillGroupControllerTest {
-    @Autowired
-    private MockMvc mockMvc;
+        @Autowired
+        private MockMvc mockMvc;
 
-    @Test
-    void createsGroupAndExpense() throws Exception {
-        String groupResponse = mockMvc.perform(post("/api/groups")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "name": "Weekend trip",
-                                  "participants": ["Alice", "Bob"]
-                                }
-                                """))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.name").value("Weekend trip"))
-                .andReturn()
-                .getResponse()
-                .getContentAsString();
+        @Test
+        void createsGroupAndExpense() throws Exception {
+                String groupResponse = mockMvc.perform(post("/api/groups")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                                {
+                                                        "name": "Weekend trip",
+                                                        "participants": ["Alice", "Bob"]
+                                                }
+                                                """))
+                                .andExpect(status().isCreated())
+                                .andExpect(jsonPath("$.name").value("Weekend trip"))
+                                .andReturn()
+                                .getResponse()
+                                .getContentAsString();
 
-        String groupId = groupResponse.replaceAll(".*\\\"id\\\":\\\"([^\\\"]+)\\\".*", "$1");
+                String groupId = groupResponse.replaceAll(".*\\\"id\\\":\\\"([^\\\"]+)\\\".*", "$1");
 
-        mockMvc.perform(post("/api/groups/{groupId}/expenses", groupId)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "description": "Lunch",
-                                  "payer": "Alice",
-                                  "amount": 120.50,
-                                  "beneficiaries": ["Alice", "Bob"]
-                                }
-                                """))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.amount").value(120.50))
-                .andExpect(jsonPath("$.payer").value("Alice"));
-    }
+                mockMvc.perform(post("/api/groups/{groupId}/expenses", groupId)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                                {
+                                                        "description": "Lunch",
+                                                        "payer": "Alice",
+                                                        "amount": 120.50,
+                                                        "beneficiaries": ["Alice", "Bob"]
+                                                }
+                                                """))
+                                .andExpect(status().isCreated())
+                                .andExpect(jsonPath("$.amount").value(120.50))
+                                .andExpect(jsonPath("$.payer").value("Alice"));
+        }
 
-    @Test
-    void rejectsExpenseForUnknownParticipant() throws Exception {
-        String groupResponse = mockMvc.perform(post("/api/groups")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Dinner\",\"participants\":[\"Alice\"]}"))
-                .andExpect(status().isCreated())
-                .andReturn()
-                .getResponse()
-                .getContentAsString();
-        String groupId = groupResponse.replaceAll(".*\\\"id\\\":\\\"([^\\\"]+)\\\".*", "$1");
+        @Test
+        void rejectsExpenseForUnknownParticipant() throws Exception {
+                String groupResponse = mockMvc.perform(post("/api/groups")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"name\":\"Dinner\",\"participants\":[\"Alice\"]}"))
+                                .andExpect(status().isCreated())
+                                .andReturn()
+                                .getResponse()
+                                .getContentAsString();
+                String groupId = groupResponse.replaceAll(".*\\\"id\\\":\\\"([^\\\"]+)\\\".*", "$1");
 
-        mockMvc.perform(post("/api/groups/{groupId}/expenses", groupId)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "description": "Lunch",
-                                  "payer": "Bob",
-                                  "amount": 10.00,
-                                  "beneficiaries": ["Alice"]
-                                }
-                                """))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("payer must be a group participant"));
-    }
+                mockMvc.perform(post("/api/groups/{groupId}/expenses", groupId)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                                {
+                                                        "description": "Lunch",
+                                                        "payer": "Bob",
+                                                        "amount": 10.00,
+                                                        "beneficiaries": ["Alice"]
+                                                }
+                                                """))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(jsonPath("$.message").value("payer must be a group participant"));
+        }
 
-    @Test
-    void rejectsInvalidGroup() throws Exception {
-        mockMvc.perform(post("/api/groups")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"\",\"participants\":[]}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.status").value(400));
-    }
+        @Test
+        void rejectsInvalidGroup() throws Exception {
+                mockMvc.perform(post("/api/groups")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"name\":\"\",\"participants\":[]}"))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(jsonPath("$.status").value(400));
+        }
 }

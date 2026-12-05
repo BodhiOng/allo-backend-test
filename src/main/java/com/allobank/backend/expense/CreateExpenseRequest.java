@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 public record CreateExpenseRequest(
         @NotBlank(message = "description is required")
@@ -20,6 +21,20 @@ public record CreateExpenseRequest(
         BigDecimal amount,
 
         @NotEmpty(message = "beneficiaries must not be empty")
-        List<@NotBlank(message = "beneficiary names must not be blank") String> beneficiaries
+        List<@NotBlank(message = "beneficiary names must not be blank") String> beneficiaries,
+
+        SplitStrategy splitStrategy,
+
+        Map<String, BigDecimal> splitValues,
+
+        String category
 ) {
+    public CreateExpenseRequest(
+            String description,
+            String payer,
+            BigDecimal amount,
+            List<String> beneficiaries
+    ) {
+        this(description, payer, amount, beneficiaries, null, null, null);
+    }
 }
