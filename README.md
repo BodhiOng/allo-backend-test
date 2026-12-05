@@ -80,7 +80,7 @@ In your `README.md`, answer the following in a short paragraph (3–5 sentences)
 
 > **"What was the hardest design decision you made while building this, and what trade-off did you accept?"**
 
-There is no wrong answer. We ask this because it tells us more about how you think than the code itself.
+The hardest design decision was supporting multiple expense split strategies while keeping settlement calculations precise and understandable. For settlement, the implementation repeatedly matches the participant who is owed the most with the participant who owes the most, transfers the smaller of those two balances, and continues until all balances are settled; this greedy approach is predictable and usually minimizes transactions, but it does not guarantee the mathematically optimal result for every possible debt graph. I also kept storage in memory to focus on the domain rules and API behavior, accepting that all data is lost when the application restarts. This trade-off keeps the take-home implementation small while leaving a clear path to introduce a database-backed repository later.
 
 ---
 
