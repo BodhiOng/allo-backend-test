@@ -20,6 +20,56 @@ Think of a real scenario: a group trip, a team lunch, a shared apartment. People
 
 Everything else is up to you.
 
+## Build and Run
+
+Before running the application, set `GITHUB_USERNAME` to your GitHub username. This is required: the application computes the service charge from this value, and settlement requests will fail if it is missing.
+
+### Maven
+
+PowerShell:
+
+```powershell
+$env:GITHUB_USERNAME = "your-github-username"; .\mvnw.cmd clean package; java -jar target\allo-backend-0.0.1-SNAPSHOT.jar
+```
+
+The API runs on `http://localhost:4110`.
+
+### Docker
+
+```powershell
+docker build -t allo-backend .; docker run --rm -p 4110:4110 -e GITHUB_USERNAME=your-github-username allo-backend
+```
+
+Replace `your-github-username` with your actual GitHub username. Do not omit this environment variable; settlement requests are intentionally rejected when it is blank.
+
+## API Examples
+
+Create a group:
+
+```bash
+curl -X POST http://localhost:4110/api/groups -H "Content-Type: application/json" -d '{"name":"Weekend Trip","participants":["Alice","Bob","Carol"]}'
+```
+
+Use the returned group `id` in the following commands.
+
+Add an expense:
+
+```bash
+curl -X POST http://localhost:4110/api/groups/{groupId}/expenses -H "Content-Type: application/json" -d '{"description":"Dinner","payer":"Alice","amount":90.00,"beneficiaries":["Alice","Bob","Carol"],"category":"food"}'
+```
+
+Record a payment:
+
+```bash
+curl -X POST http://localhost:4110/api/groups/{groupId}/payments -H "Content-Type: application/json" -d '{"from":"Bob","to":"Alice","amount":20.00}'
+```
+
+Retrieve the settlement:
+
+```bash
+curl http://localhost:4110/api/groups/{groupId}/settlement
+```
+
 ---
 
 ## Technical Requirements
@@ -80,7 +130,7 @@ In your `README.md`, answer the following in a short paragraph (3–5 sentences)
 
 > **"What was the hardest design decision you made while building this, and what trade-off did you accept?"**
 
-The hardest design decision was supporting multiple expense split strategies while keeping settlement calculations precise and understandable. For settlement, the implementation repeatedly matches the participant who is owed the most with the participant who owes the most, transfers the smaller of those two balances, and continues until all balances are settled; this greedy approach is predictable and usually minimizes transactions, but it does not guarantee the mathematically optimal result for every possible debt graph. I also kept storage in memory to focus on the domain rules and API behavior, accepting that all data is lost when the application restarts. This trade-off keeps the take-home implementation small while leaving a clear path to introduce a database-backed repository later.
+The hardest design decision was supporting multiple expense split strategies while keeping settlement calculations precise and understandable. For settlement, the implementation repeatedly matches the participant who is owed the most with the participant who owes the most, transfers the smaller of those two balances, and continues until all balances are settled; this greedy approach is predictable and usually minimizes transactions, but it does not guarantee the mathematically optimal result for every possible debt graph. I also kept storage in memory to focus on the domain rules and API behavior, accepting that all data is lost when the application restarts.
 
 ---
 
